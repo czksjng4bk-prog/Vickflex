@@ -197,6 +197,9 @@ body.locked nav,body.locked main{visibility:hidden}
 @media(max-width:600px){.fmes th,.fmes td{padding:6px 3px}.fmes th{font-size:10px;letter-spacing:0}.fmes td{font-size:13px}.fmes td:last-child{white-space:nowrap}.fin{padding:8px 5px;font-size:15px}}
 .mdl{display:block;font-size:11px;font-weight:600;color:#a8590e;line-height:1.2}.mdl:empty{display:none}
 .nube{margin-top:auto;padding:10px 6px 0;font-size:12px;line-height:1.35;color:var(--g);cursor:pointer}.nube.error,.nube.offline{color:var(--ro)}.nube.ok{color:var(--ok)}
+.utag{display:inline-block;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;vertical-align:2px;letter-spacing:.3px}
+.usel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}.usel .seg{margin:0}
+.ubadge{margin-bottom:8px;padding:8px 10px;border-radius:10px;background:#f4efe6;color:var(--t);line-height:1.3}
 </style>
 </head>
 <body>
@@ -206,6 +209,7 @@ body.locked nav,body.locked main{visibility:hidden}
   <button data-v="reps" onclick="go('reps')">Representantes</button>
   <button data-v="clientes" onclick="go('clientes')">Clientes</button>
   <button data-v="plan" onclick="go('plan')">Planificación</button>
+  <button data-v="visitas" onclick="go('visitas')">Visitas</button>
   <button data-v="coche" onclick="go('coche')">Coche expositor</button>
   <button data-v="oport" onclick="go('oport')">Oportunidades</button>
   <button data-v="actividad" onclick="go('actividad')">Actividad</button>
@@ -1049,9 +1053,9 @@ function vPanelC(){const all=D.clientes,n=s=>all.filter(c=>estOf(c)===s).length;
    <input type="search" placeholder="Escribe un modelo (ej. MARINE) para ver qué clientes lo tienen expuesto" oninput="bmDesdePanel(this.value)" autocomplete="off" style="width:100%;padding:14px 16px;border:1px solid var(--b2);border-radius:12px;font-size:17px;font-family:inherit">
    ${(()=>{const T=bmTodos().slice(0,8);return T.length?'<div style="margin-top:10px">'+T.map(o=>`<span class="tag" style="cursor:pointer" onclick="bmDesdePanel(${esc(JSON.stringify(o.t))})">${esc(o.t)} <b>${o.n}</b></span>`).join('')+'</div>':''})()}</div>
   <div>
-   ${(()=>{const cw=D.semanas.find(x=>t>=x.ini&&t<=x.fin);if(cw){const S=semStats(cw);return `<div class="card zona"><h3>🚐 Coche expositor · esta semana</h3><div class="big">${esc(cw.prov||'Sin provincia')}</div><p>Con ${esc(repNom(cw.repId))} · ${ESTADOS[cw.estado]}<br>${S.n} visitas · ${S.clientes} clientes</p><button class="b2" style="margin-top:10px" onclick="go('semana/${cw.id}')">Abrir semana</button></div>`}
-     const nx=D.semanas.filter(x=>x.ini>t).sort((a,b)=>a.ini.localeCompare(b.ini))[0],fe=festOf(mondayOf(t));
-     return `<div class="card zona"><h3>🚐 Coche expositor · esta semana</h3><div class="big">${fe?'Semana festiva':'Sin semana del coche'}</div><p>${fe&&fe.obs?esc(fe.obs)+'<br>':''}${nx?'Próxima: '+fd(nx.ini)+' · '+esc(nx.prov||'sin provincia')+' · con '+esc(repNom(nx.repId)):'No hay próximas semanas planificadas.'}</p><button class="b2" style="margin-top:10px" onclick="go('coche')">Abrir calendario</button></div>`})()}
+   ${(()=>{const cw=D.semanas.find(x=>uOf(x)===VU&&t>=x.ini&&t<=x.fin);if(cw){const S=semStats(cw);return `<div class="card zona"><h3>🚐 Coche expositor de ${esc(uNom(VU))} · esta semana</h3><div class="big">${esc(cw.prov||'Sin provincia')}</div><p>Con ${esc(repNom(cw.repId))} · ${ESTADOS[cw.estado]}<br>${S.n} visitas · ${S.clientes} clientes</p><button class="b2" style="margin-top:10px" onclick="go('semana/${cw.id}')">Abrir semana</button></div>`}
+     const nx=D.semanas.filter(x=>uOf(x)===VU&&x.ini>t).sort((a,b)=>a.ini.localeCompare(b.ini))[0],fe=festOf(mondayOf(t));
+     return `<div class="card zona"><h3>🚐 Coche expositor de ${esc(uNom(VU))} · esta semana</h3><div class="big">${fe?'Semana festiva':'Sin semana del coche'}</div><p>${fe&&fe.obs?esc(fe.obs)+'<br>':''}${nx?'Próxima: '+fd(nx.ini)+' · '+esc(nx.prov||'sin provincia')+' · con '+esc(repNom(nx.repId)):'No hay próximas semanas planificadas.'}</p><button class="b2" style="margin-top:10px" onclick="go('coche')">Abrir calendario</button></div>`})()}
   </div>
   <div class="card" style="margin-top:16px"><h3>Estado comercial de los clientes · visitas con el coche expositor</h3><div class="big3">${[['coche2','verde','Visitados más de una vez'],['coche1','naranja','Visitados una vez'],['coche0','rojo','Nunca visitados con el coche']].map(x=>`<div class="stat lk" style="cursor:pointer" onclick="goCL({k:'${x[0]}'})">${dotE(x[1])}<div class="big">${all.filter(c=>cocheNivel(c)===x[0]).length}</div><small>${x[2]}</small></div>`).join('')}</div>
    <p class="hint" style="margin-bottom:0">Cuenta las visitas presenciales registradas dentro de una semana del coche expositor (todos los años). Pulsa un color para ver esos clientes.</p></div>`}
@@ -1262,11 +1266,11 @@ function actPDF(){const X=ACF,R=actCalc(X),d=semRec(new PDFDoc());d.img=logoJPG(
   const N=pdfFoot(d,M);return {blob:d.blob(),pages:N,ops:d.ops,W:d.W,H:d.H}}
 
 /* ---------------- PLANIFICACIÓN SEMANAL: PDF A4 horizontal ---------------- */
-function plMail(){INF={pl:1,t:'pl',rep:PR||'',cli:'',to:PR&&rep(PR)?rep(PR).email||'':'',subj:'',subjEdited:false,file:null,wk:PW||mondayOf(hoy())};plModal()}
-function plSubj(){return 'VICKFLEX DESCANSO — PLANIFICACIÓN SEMANAL'+(INF.rep?' — '+repNom(INF.rep).toUpperCase():'')+' — SEMANA DEL '+fd(INF.wk)+' AL '+fd(addDays(INF.wk,4))}
+function plMail(){INF={pl:1,t:'pl',rep:PR||'',cli:'',to:PR&&rep(PR)?rep(PR).email||'':'',subj:'',subjEdited:false,file:null,wk:PW||mondayOf(hoy()),vu:VU};plModal()}
+function plSubj(){return 'VICKFLEX DESCANSO — PLANIFICACIÓN SEMANAL DE '+uNom(INF.vu).toUpperCase()+(INF.rep?' — '+repNom(INF.rep).toUpperCase():'')+' — SEMANA DEL '+fd(INF.wk)+' AL '+fd(addDays(INF.wk,4))}
 function plBody(){return 'Hola,\n\nTe adjunto la planificación de visitas de la semana del '+fd(INF.wk)+' al '+fd(addDays(INF.wk,4))+'.\n\nUn saludo.'}
 function plModal(){const I=INF;
-  modalW(`<h2>📄 PDF · Planificación semanal</h2><p class="sub" style="margin-bottom:6px">Semana del lunes ${fd(I.wk)} al viernes ${fd(addDays(I.wk,4))}${I.rep?' · '+esc(repNom(I.rep)):' · todos los representantes'}</p>
+  modalW(`<h2>📄 PDF · Planificación de ${esc(uNom(I.vu))}</h2><p class="sub" style="margin-bottom:6px">Semana del lunes ${fd(I.wk)} al viernes ${fd(addDays(I.wk,4))}${I.rep?' · '+esc(repNom(I.rep)):' · todos los representantes'}</p>
   <div class="fg"><label class="f w"><span>Para (opcional, solo si lo vas a enviar por correo)</span><input type="email" list="semto" autocomplete="off" autocapitalize="none" value="${esc(I.to)}" placeholder="correo@ejemplo.com" oninput="INF.to=this.value.trim()"></label>
    <datalist id="semto">${D.reps.filter(z=>z.email).map(z=>`<option value="${esc(z.email)}">${esc(z.nombre)}</option>`).join('')}</datalist>
    <label class="f w"><span>Asunto</span><input value="${esc(infSubj())}" oninput="INF.subj=this.value;INF.subjEdited=true"></label></div>
@@ -1276,9 +1280,9 @@ function plPrep(){try{const o=plPDF(),name='VICKFLEX_Planificacion_semanal_'+(IN
   INF.file=new File([o.blob],name,{type:'application/pdf'});INF.pages=o.pages;INF.ops=o.ops;INF.W=o.W;INF.H=o.H;plModal()}catch(e){console.error(e);toast('No se ha podido preparar el PDF.',1)}}
 function plPDF(){const I=INF,PWl=PDFH,PHl=PDFW,M=28,W=PWl-2*M,d=semRec(new PDFDoc(PWl,PHl));d.img=logoJPG();const days=[0,1,2,3,4].map(i=>addDays(I.wk,i));
   const okc=c=>c&&(!I.rep||c.repId===I.rep)&&(!PP||(c.provincia||'Sin provincia')===PP);
-  const byDay=days.map(f=>D.plan.filter(x=>x.f===f&&okc(cli(x.cliId))).sort((a,b)=>(a.h||'99').localeCompare(b.h||'99')));
+  const byDay=days.map(f=>D.plan.filter(x=>x.f===f&&uOf(x)===I.vu&&okc(cli(x.cliId))).sort((a,b)=>(a.h||'99').localeCompare(b.h||'99')));
   const head=cont=>{if(d.img){const h=30,iw=Math.min(170,d.img.w*h/d.img.h);d.image(M,20,iw,iw*d.img.h/d.img.w)}else d.text(M,42,'VICKFLEX Descanso',{sz:15,b:1,col:PDFV});
-    d.text(PWl-M,34,'VICKFLEX Descanso',{sz:13,b:1,col:PDFV,al:'r'});d.text(PWl-M,47,'Planificación semanal de visitas'+(cont?' (continuación)':''),{sz:9,col:PDFG,al:'r'});d.rect(M,58,W,2,PDFB2);d.rect(M,58,64,2,PDFV);
+    d.text(PWl-M,34,'VICKFLEX Descanso',{sz:13,b:1,col:PDFV,al:'r'});d.text(PWl-M,47,'Planificación semanal de '+uNom(I.vu)+(cont?' (continuación)':''),{sz:9,col:PDFG,al:'r'});d.rect(M,58,W,2,PDFB2);d.rect(M,58,64,2,PDFV);
     d.rect(M,66,W,30,PDFB);d.text(M+12,79,'SEMANA',{sz:6.8,b:1,col:PDFG});d.text(M+12,91,'Del lunes '+fd(days[0])+' al viernes '+fd(days[4]),{sz:10.5,b:1});
     d.text(M+260,79,'REPRESENTANTE',{sz:6.8,b:1,col:PDFG});d.text(M+260,91,pdfFit(I.rep?repNom(I.rep):'Todos',1,10.5,220),{sz:10.5,b:1});
     d.text(M+500,79,'VISITAS PLANIFICADAS',{sz:6.8,b:1,col:PDFG});d.text(M+500,91,byDay.reduce((t,l)=>t+l.length,0)+' · '+byDay.reduce((t,l)=>t+l.filter(x=>x.hecha).length,0)+' hechas',{sz:10.5,b:1});return 106};
@@ -1306,6 +1310,83 @@ function econBorrar(){if(!D.lastBackup||(Date.now()-D.lastBackup)>3600000)return
     snap('Eliminar datos económicos');D.clientes.forEach(c=>{c.fact={};c.comp={};c.acumul={};if(c.factMedia)c.factMedia={};c.pedidos=[];(c.visitas||[]).forEach(v=>{v.pedI=''})});D.reps.forEach(r=>{r.factRep={}});D.imports=[];
     save();render(true);toast('Datos económicos eliminados. El resto de la información se conserva.')},'ELIMINAR')}
 
+/* =====================================================================================
+   MULTIUSUARIO · Abelardo (edición) · Iván (edición) · Sergio (solo consulta)
+   - Cada visita (v.u), visita planificada (p.u) y semana del coche expositor (s.u) lleva el usuario que la creó.
+     Lo que ya existe se asigna a Abelardo. Todo lo demás es común.
+   - Sincronización que FUSIONA: cada tablet guarda la última versión sincronizada (base). Al subir, si en la nube
+     hay una versión más nueva, se fusiona «base + mis cambios + cambios de los demás» registro a registro
+     (clientes, visitas, planificación, semanas… por su id) y se vuelve a intentar. Sin conexión, los cambios
+     esperan en la tablet y se fusionan al volver.
+   - Sergio: sin botones de modificar en pantalla, guardado bloqueado en la app y rechazado en el servidor.
+   ===================================================================================== */
+const MU_USERS={abelardo:{n:'Abelardo',rol:'editor',col:'#2f6b4f'},ivan:{n:'Iván',rol:'editor',col:'#4a7fc1'},sergio:{n:'Sergio',rol:'lector',col:'#8a857c'}};
+const MU_EDIT=['abelardo','ivan'];
+let ME='abelardo',VU='abelardo';
+const isRO=()=>!MU_USERS[ME]||MU_USERS[ME].rol!=='editor';
+const uNom=u=>(MU_USERS[u]||{}).n||'—';
+const uOf=x=>x&&x.u||'abelardo';
+const uTag=u=>`<span class="utag" style="background:${(MU_USERS[u]||{}).col||'#999'}">${esc(uNom(u))}</span>`;
+function setVU(u){if(MU_EDIT.indexOf(u)>=0){VU=u;render(true)}}
+function uSel(tit){return `<div class="usel"><span class="mut">${tit}</span><div class="seg">${MU_EDIT.map(u=>`<button class="${VU===u?'on':''}" onclick="setVU('${u}')">${esc(uNom(u))}${u===ME?' (tú)':''}</button>`).join('')}</div>${VU!==ME?`<span class="pill m">${isRO()?'Solo consulta':'Consulta: es de '+esc(uNom(VU))}</span>`:''}</div>`}
+function muMig(d){if(!d)return d;(d.plan||[]).forEach(x=>{if(!x.u)x.u='abelardo'});(d.semanas||[]).forEach(x=>{if(!x.u)x.u='abelardo'});(d.clientes||[]).forEach(c=>(c.visitas||[]).forEach(v=>{if(!v.u)v.u='abelardo'}));return d}
+/* lo nuevo (sin usuario) queda asignado a quien lo crea */
+function muStamp(){(D.plan||[]).forEach(x=>{if(!x.u)x.u=ME});(D.semanas||[]).forEach(x=>{if(!x.u)x.u=ME});(D.clientes||[]).forEach(c=>(c.visitas||[]).forEach(v=>{if(!v.u)v.u=ME}))}
+{const _m=migrate;migrate=function(d){return muMig(_m(d)||d)}}
+const jc=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
+const eqJ=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const isObjM=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+/* Fusión a tres bandas: b = última versión común, l = esta tablet, r = nube */
+function merge3(b,l,r){
+  if(eqJ(l,b))return jc(r);if(eqJ(r,b))return jc(l);if(eqJ(l,r))return jc(l);
+  if(isObjM(l)&&isObjM(r)){const B=isObjM(b)?b:{},o={};
+    new Set([...Object.keys(r),...Object.keys(l)]).forEach(k=>{const inL=k in l,inR=k in r,inB=k in B;
+      if(inL&&inR)o[k]=merge3(B[k],l[k],r[k]);
+      else if(inL){if(!(inB&&eqJ(l[k],B[k])))o[k]=jc(l[k])}
+      else{if(!(inB&&eqJ(r[k],B[k])))o[k]=jc(r[k])}});return o}
+  if(Array.isArray(l)&&Array.isArray(r)){const B=Array.isArray(b)?b:[],all=[...B,...l,...r];
+    if(all.length&&all.every(x=>isObjM(x)&&x.id!=null)){const mB=new Map(B.map(x=>[x.id,x])),mL=new Map(l.map(x=>[x.id,x])),rIds=new Set(r.map(x=>x.id)),out=[];
+      r.forEach(x=>{if(mL.has(x.id))out.push(merge3(mB.get(x.id),mL.get(x.id),x));else if(!mB.has(x.id)||!eqJ(x,mB.get(x.id)))out.push(jc(x))});
+      l.forEach(x=>{if(!rIds.has(x.id)&&(!mB.has(x.id)||!eqJ(x,mB.get(x.id))))out.push(jc(x))});return out}
+    const k=x=>JSON.stringify(x),bs=new Set(B.map(k)),ls=new Set(l.map(k)),rs=new Set(r.map(k));
+    const out=r.filter(x=>!(bs.has(k(x))&&!ls.has(k(x))));l.forEach(x=>{if(!bs.has(k(x))&&!rs.has(k(x)))out.push(jc(x))});return out}
+  return jc(l)}
+/* ---- Sincronización (app real): se mantiene el guardado actual en Supabase, pero cuando otro dispositivo
+   ha guardado antes, en vez de descartar los cambios de esta tablet se FUSIONAN con los de la nube y se vuelve a subir. ---- */
+let MU_BASE=null;   /* última versión sincronizada (en memoria) */
+nubeCargar=function(row,aviso){D=migrate(row.data||emptyData());MU_BASE=jc(row.data||null);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:false});nubeEst('ok');render(true)};
+nubeConflicto=async function(){const row=await nubeBajar();if(!row){syncSet({ver:0});NUBE.again=true;return}
+  const n0=NUBE.n;D=migrate(merge3(MU_BASE||{},jc(D),row.data));MU_BASE=jc(row.data);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:true});NUBE.again=true;
+  const a=document.activeElement;if(!(a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render(true)};
+{const _sb=sbReq;sbReq=async function(u,o){const r=await _sb(u,o);try{if(o&&(o.m==='PATCH'||o.m==='POST')&&r.ok&&Array.isArray(r.j)&&r.j.length&&r.j[0].data)MU_BASE=jc(r.j[0].data)}catch(e){}return r}}
+{const _ni=nubeInicio;nubeInicio=async function(){try{const s=syncGet(),mio=s.uid===SB.uid;
+    if(mio&&s.pend){const row=await nubeBajar();if(row&&row.version!==s.ver){D=migrate(merge3(MU_BASE||{},jc(D),row.data));MU_BASE=jc(row.data);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:true});render(true);return nubeSubir()}}
+  }catch(e){}return _ni()}}
+/* ---- permisos en pantalla: solo quedan los botones de consultar, navegar, filtrar y sacar PDF ---- */
+const RO_FN=new Set(['go','goCL','clSet','afSet','setRCY','filtrarCli','bmDesdePanel','render','planSem','planHoy','setPR','setPP','setVU','abrirVisitas','verVisita','closeModal','infMail','expMail','semMail','actMail','plMail','rkMail','infShare','infMailto','infDown','infCopy','infPrint','infSet','semPrep','expPrep','actPrep','plPrep','rkPrep','modPrep','infPrep','rkRango','semPreview','infSubj','stopPropagation','setCY','setFY','bmSet','bmFil','bmPaint','bmPDF','modMail','String','Number','parseInt','scrollIntoView','getElementById','querySelector','preventDefault','cocheVer','expSel','expTodos','abrirRes','buscar','chOpt','chSet','setCH','toggleSem','muVerTodo','trim','esc','stringify','keepScroll','mondayOf','hoy','addDays','setQY','setQC','setVC','setSort']);
+let VIEW_OWN=null;
+const roNow=()=>isRO()||(VIEW_OWN&&VIEW_OWN!==ME);
+function roOK(code){return (String(code).match(/[A-Za-z_$][\w$]*(?=\s*\()/g)||[]).every(f=>RO_FN.has(f))}
+function roApply(){const on=roNow();document.body.classList.toggle('ro',!!on);if(!on)return;
+  document.querySelectorAll('#view [onclick],#view [onchange],#view [oninput],#view [onsubmit],#modal [onclick],#modal [onchange],#modal [oninput],#modal [onsubmit]').forEach(el=>{
+    const code=['onclick','onchange','oninput','onsubmit'].map(a=>el.getAttribute(a)||'').join(';');if(roOK(code))return;const t=el.tagName;
+    if(t==='BUTTON'||t==='A'||t==='FORM'||t==='LABEL')el.style.display='none';else if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')el.disabled=true;
+    else{['onclick','onchange','oninput'].forEach(a=>el.removeAttribute(a));el.style.cursor='default'}});
+  document.querySelectorAll('#modal #frm button[type=submit],#modal #okc').forEach(b=>b.style.display='none');
+  document.querySelectorAll('#view .addrow,#view .filebtn').forEach(e=>e.style.display='none');
+  document.querySelectorAll('#view textarea,#view input:not([type=search]),#view select').forEach(e=>{if(!e.getAttribute('oninput')&&!e.getAttribute('onchange'))e.disabled=true})}
+{const ob=new MutationObserver(()=>{ob.disconnect();try{roApply()}finally{['#view','#modal'].forEach(s=>{const e=$(s);if(e)ob.observe(e,{childList:true,subtree:true})})}});
+  ['#view','#modal'].forEach(s=>{const e=$(s);if(e)ob.observe(e,{childList:true,subtree:true})})}
+/* ---- pantalla «Visitas»: las de cada comercial ---- */
+function vVisitasU(){const L=[];D.clientes.forEach(c=>(c.visitas||[]).forEach(v=>{if(uOf(v)===VU)L.push({c:c,v:v})}));L.sort((a,b)=>String(b.v.f).localeCompare(String(a.v.f)));
+  const y=String(YEAR),nY=L.filter(o=>String(o.v.f).slice(0,4)===y).length,tel=L.filter(o=>o.v.tipo==='telefonica').length;
+  return `<div class="hb"><div><h1>Visitas de ${esc(uNom(VU))}</h1><p class="sub" style="margin-bottom:0">${L.length} visitas registradas · ${nY} en ${YEAR} · ${tel} telefónicas</p></div></div>
+  ${uSel('Comercial:')}
+  <div class="card">${L.length?`<table class="tb"><thead><tr><th>Fecha</th><th>Cliente</th><th>Tipo</th><th>Resultado</th><th>Resumen</th></tr></thead><tbody>${L.slice(0,300).map(o=>`<tr onclick="abrirVisitas('${o.c.id}')"><td><b>${fd(o.v.f)}</b>${o.v.sem&&semOf(o.v.sem)?'<small>🚐 coche expositor</small>':''}</td><td><b>${esc(o.c.nombre)}</b><small>${esc(o.c.poblacion||'')}</small></td><td>${o.v.tipo==='telefonica'?'Telefónica':'Presencial'}</td><td>${resChip(o.v)}</td><td><small>${esc(String(o.v.hablamos||o.v.obs||o.v.prox||'').slice(0,120))}</small></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Todavía no hay visitas de '+esc(uNom(VU))+'.</p>'}
+  <p class="hint">Las visitas se registran desde la ficha de cada cliente o desde la semana del coche expositor, y quedan a nombre de quien las registra. Pulsa una para abrir el historial del cliente.</p></div>`}
+/* identificación en el menú (hasta crear las cuentas de Iván y Sergio, esta app es la de Abelardo) */
+{const n=document.querySelector('nav #nube');if(n){const b=document.createElement('div');b.className='ubadge';b.innerHTML='👤 <b>'+esc(uNom(ME))+'</b><br><small>'+(isRO()?'Solo consulta':'Edición')+'</small>';n.parentNode.insertBefore(b,n);b.style.marginTop='auto';n.style.marginTop='4px'}}
+
 /* ---------- Pantallas ---------- */
 function banner(){const s=syncGet();
   if(!(s.pend&&(NUBE.est==='offline'||NUBE.est==='error')))return '';
@@ -1332,9 +1413,9 @@ function vPanel(){
   <div class="grid c2" style="margin-top:16px">
     <div class="card"><h3>Facturación mensual ${CAT[VC].toLowerCase()} (miles de €)</h3>${barsHTML(t25,tc,stk)}</div>
     ${(()=>{const t=hoy();
-      const cw=D.semanas.find(x=>t>=x.ini&&t<=x.fin);if(cw){const S=semStats(cw);return `<div class="card zona"><h3>🚐 Coche expositor · esta semana</h3><div class="big">${esc(cw.prov||'Sin provincia')}</div><p>Con ${esc(repNom(cw.repId))} · ${ESTADOS[cw.estado]}<br>${S.n} visitas · ${S.clientes} clientes</p><button class="b2" style="margin-top:10px" onclick="go('semana/${cw.id}')">Abrir semana</button></div>`}
-      const nx=D.semanas.filter(x=>x.ini>t).sort((a,b)=>a.ini.localeCompare(b.ini))[0],fe=festOf(mondayOf(t));
-      return `<div class="card zona"><h3>🚐 Coche expositor · esta semana</h3><div class="big">${fe?'Semana festiva':'Sin semana del coche'}</div><p>${fe&&fe.obs?esc(fe.obs)+'<br>':''}${nx?'Próxima: '+fd(nx.ini)+' · '+esc(nx.prov||'sin provincia')+' · con '+esc(repNom(nx.repId)):'No hay próximas semanas planificadas.'}</p><button class="b2" style="margin-top:10px" onclick="go('coche')">Abrir calendario</button></div>`})()}
+      const cw=D.semanas.find(x=>uOf(x)===VU&&t>=x.ini&&t<=x.fin);if(cw){const S=semStats(cw);return `<div class="card zona"><h3>🚐 Coche expositor de ${esc(uNom(VU))} · esta semana</h3><div class="big">${esc(cw.prov||'Sin provincia')}</div><p>Con ${esc(repNom(cw.repId))} · ${ESTADOS[cw.estado]}<br>${S.n} visitas · ${S.clientes} clientes</p><button class="b2" style="margin-top:10px" onclick="go('semana/${cw.id}')">Abrir semana</button></div>`}
+      const nx=D.semanas.filter(x=>uOf(x)===VU&&x.ini>t).sort((a,b)=>a.ini.localeCompare(b.ini))[0],fe=festOf(mondayOf(t));
+      return `<div class="card zona"><h3>🚐 Coche expositor de ${esc(uNom(VU))} · esta semana</h3><div class="big">${fe?'Semana festiva':'Sin semana del coche'}</div><p>${fe&&fe.obs?esc(fe.obs)+'<br>':''}${nx?'Próxima: '+fd(nx.ini)+' · '+esc(nx.prov||'sin provincia')+' · con '+esc(repNom(nx.repId)):'No hay próximas semanas planificadas.'}</p><button class="b2" style="margin-top:10px" onclick="go('coche')">Abrir calendario</button></div>`})()}
   </div>
   ${mCard(allF)}
   ${qCard(allF)}
@@ -1526,14 +1607,15 @@ function vCopias(){
 function go(h){if(location.hash==='#'+h)render();else location.hash=h}
 function crumbs(v,id){
   const l=(h,t)=>`<a onclick="go('${h}')">${esc(t)}</a>`,s=' <i>›</i> ';
-  if(v==='panel')return '<b>Panel</b>';if(v==='modelos')return l('panel','Panel')+s+'<b>Buscador de modelos en exposición</b>';if(v==='reps')return '<b>Representantes</b>';if(v==='copias')return '<b>Copias de seguridad</b>';if(v==='clientes')return '<b>Clientes</b>';if(v==='plan')return '<b>Planificación semanal</b>';if(v==='oport')return '<b>Oportunidades comerciales</b>';if(v==='actividad')return '<b>Informe de actividad comercial</b>';{const l2=(h,t)=>`<a onclick="go('${h}')">${esc(t)}</a>`,s2=' <i>›</i> ',pc=l2('coche','Coche expositor')+s2;if(v==='coche')return pc+'<b>Calendario '+CY+'</b>';if(v==='cochehist')return pc+'<b>Historial</b>';if(v==='semana'){const x=semOf(id);return pc+l2('coche/'+x.ini.slice(0,4),'Calendario '+x.ini.slice(0,4))+s2+'<b>Semana '+fcorta(x.ini)+'–'+fcorta(x.fin)+'</b>'}}if(v==='alertas')return '<b>Alertas</b>';
+  if(v==='panel')return '<b>Panel</b>';if(v==='modelos')return l('panel','Panel')+s+'<b>Buscador de modelos en exposición</b>';if(v==='reps')return '<b>Representantes</b>';if(v==='copias')return '<b>Copias de seguridad</b>';if(v==='clientes')return '<b>Clientes</b>';if(v==='plan')return '<b>Planificación de '+esc(uNom(VU))+'</b>';if(v==='visitas')return '<b>Visitas de '+esc(uNom(VU))+'</b>';if(v==='oport')return '<b>Oportunidades comerciales</b>';if(v==='actividad')return '<b>Informe de actividad comercial</b>';{const l2=(h,t)=>`<a onclick="go('${h}')">${esc(t)}</a>`,s2=' <i>›</i> ',pc=l2('coche','Coche expositor')+s2;if(v==='coche')return pc+'<b>Calendario '+CY+'</b>';if(v==='cochehist')return pc+'<b>Historial</b>';if(v==='semana'){const x=semOf(id);return pc+l2('coche/'+x.ini.slice(0,4),'Calendario '+x.ini.slice(0,4))+s2+'<b>Semana '+fcorta(x.ini)+'–'+fcorta(x.fin)+'</b>'}}if(v==='alertas')return '<b>Alertas</b>';
   if(v==='rep')return l('reps','Representantes')+s+'<b>'+esc(rep(id).nombre)+'</b>';
   const c=cli(id),r=rep(c.repId);return l('reps','Representantes')+s+(r?l('rep/'+r.id,r.nombre)+s:'')+'<b>'+esc(c.nombre)+'</b>'}
 function render(keep){
   if(LOCKED)return;
   const p=(location.hash.slice(1)||'panel').split('/');let v=p[0],id=p[1];
-  if(v==='ranking'||v==='alertas')v='panel';if(v==='rep'&&!rep(id))v='reps';if(v==='cli'&&!cli(id))v='reps';if(['panel','reps','rep','cli','clientes','copias','plan','oport','actividad','coche','cochehist','semana','modelos'].indexOf(v)<0)v='panel';if(v==='semana'&&!semOf(id))v='coche';if(v==='coche'&&id&&+id>1990)CY=+id;
-  const f={modelos:vModelos,panel:vPanelC,reps:vRepsC,rep:()=>vRepC(id),cli:()=>vCliC(id),clientes:vClientes,copias:vCopias,plan:vPlan,oport:vOport,actividad:vActividad,coche:vCoche,cochehist:vCocheHist,semana:()=>vSemana(id)}[v];
+  if(v==='ranking'||v==='alertas')v='panel';if(v==='rep'&&!rep(id))v='reps';if(v==='cli'&&!cli(id))v='reps';if(['panel','reps','rep','cli','clientes','copias','plan','visitas','oport','actividad','coche','cochehist','semana','modelos'].indexOf(v)<0)v='panel';if(v==='semana'&&!semOf(id))v='coche';if(v==='coche'&&id&&+id>1990)CY=+id;
+  VIEW_OWN=['plan','coche','cochehist','visitas'].indexOf(v)>=0?VU:(v==='semana'&&semOf(id)?uOf(semOf(id)):null);
+  const f={visitas:vVisitasU,modelos:vModelos,panel:vPanelC,reps:vRepsC,rep:()=>vRepC(id),cli:()=>vCliC(id),clientes:vClientes,copias:vCopias,plan:vPlan,oport:vOport,actividad:vActividad,coche:vCoche,cochehist:vCocheHist,semana:()=>vSemana(id)}[v];
   const st=$('#view').scrollTop;
   $('#view').innerHTML=(v==='copias'?'':banner())+f();
   if(v==='modelos')bmPaint();
@@ -1771,10 +1853,10 @@ const splitL=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
 const semOf=id=>(D.semanas||[]).find(x=>x.id===id);
 const semLabel=x=>fcorta(x.ini)+'–'+fcorta(x.fin)+' · '+(x.prov||'sin provincia')+' · '+repNom(x.repId);
 function visitaForm(cid,vid,planId,fecha,ctx){
-  const c=cli(cid),v=vid?c.visitas.find(y=>y.id===vid):null;ctx=ctx||{};
+  const c=cli(cid),v=vid?c.visitas.find(y=>y.id===vid):null;ctx=ctx||{};if(isRO())return toast('Solo consulta.',1);if(v&&uOf(v)!==ME)return toast('Esta visita es de '+uNom(uOf(v))+': solo puede modificarla quien la registró.',1);
   const f0=v?v.f:(fecha||hoy()),rep0=v?(v.repId||c.repId):(ctx.repId||c.repId);
-  const sem0=v?v.sem:(ctx.sem||((D.semanas.find(x=>f0>=x.ini&&f0<=x.fin&&x.repId===rep0)||{}).id||''));
-  const so=D.semanas.filter(x=>x.ini.slice(0,4)===f0.slice(0,4)||x.fin.slice(0,4)===f0.slice(0,4)||x.id===sem0).sort((a,b)=>a.ini.localeCompare(b.ini));
+  const sem0=v?v.sem:(ctx.sem||((D.semanas.find(x=>uOf(x)===(v?uOf(v):ME)&&f0>=x.ini&&f0<=x.fin&&x.repId===rep0)||{}).id||''));
+  const so=D.semanas.filter(x=>(x.id===sem0||uOf(x)===(v?uOf(v):ME))&&(x.ini.slice(0,4)===f0.slice(0,4)||x.fin.slice(0,4)===f0.slice(0,4)||x.id===sem0)).sort((a,b)=>a.ini.localeCompare(b.ini));
   const semOpts=[['','— Ninguna (visita normal) —']].concat(so.map(x=>[x.id,semLabel(x)]));
   const F=[{n:'tipo',l:'Tipo de visita',t:'radio',w:'w',o:[['presencial','Presencial'],['telefonica','Telefónica '+TELI]]},
     {n:'f',l:'Fecha',t:'date'},{n:'repId',l:'Representante',t:'select',o:D.reps.map(r=>[r.id,r.nombre])},
@@ -1838,9 +1920,9 @@ const visBtns=(c,v)=>`<button class="b2 sm" onclick="verVisita('${c.id}','${v.id
 function abrirVisitas(cid){go('cli/'+cid);setTimeout(()=>{const e=document.getElementById('visitas');if(e)e.scrollIntoView({block:'start'})},150)}
 function verVisita(cid,vid){const c=cli(cid),v=c&&c.visitas.find(x=>x.id===vid);if(!v)return;const wk=v.sem?semOf(v.sem):null;
   modal(`<h2>Visita · ${esc(c.nombre)}</h2><p class="sub" style="margin-bottom:12px">${fd(v.f)}${wk?' · 🚐 Coche expositor · '+esc(semLabel(wk)):''}</p><div class="vis">${visDL(c,v)}</div>
-  <div class="acts"><button class="b2 dng" onclick="closeModal();delVisita('${c.id}','${v.id}')">Eliminar visita</button><button class="b2" onclick="closeModal();visitaForm('${c.id}','${v.id}')">Editar visita</button><button class="b1" onclick="closeModal()">Cerrar</button></div>`)}
+  <p class="hint">Registrada por <b>${esc(uNom(uOf(v)))}</b>.</p><div class="acts">${uOf(v)===ME&&!isRO()?`<button class="b2 dng" onclick="closeModal();delVisita('${c.id}','${v.id}')">Eliminar visita</button><button class="b2" onclick="closeModal();visitaForm('${c.id}','${v.id}')">Editar visita</button>`:''}<button class="b1" onclick="closeModal()">Cerrar</button></div>`)}
 /* Eliminar una visita: solo se borra ese registro (y el compromiso que nació de ella). No se borra el cliente, el representante, la semana del coche, la exposición ni la facturación. */
-function delVisita(cid,vid){const c=cli(cid),v=c&&c.visitas.find(x=>x.id===vid);if(!v)return;
+function delVisita(cid,vid){const c=cli(cid),v=c&&c.visitas.find(x=>x.id===vid);if(!v)return;if(isRO()||uOf(v)!==ME)return toast('Esta visita es de '+uNom(uOf(v))+': solo puede eliminarla quien la registró.',1);
   const comp=c.pend.filter(p=>p.v===v.id),wk=v.sem?semOf(v.sem):null,dep=[];
   if(v.pedT==='conseguido'||v.pedT==='previsto')dep.push('un <b>pedido '+esc(v.pedT)+'</b>'+(v.pedTxt?' ('+esc(v.pedTxt)+')':''));
   comp.forEach(p=>dep.push('el compromiso <b>«'+esc(p.t)+'»</b>'+(p.h?' (ya hecho)':' (pendiente)')+', que se quitará también de «Compromisos pendientes»'));
@@ -1854,7 +1936,7 @@ function delVisita(cid,vid){const c=cli(cid),v=c&&c.visitas.find(x=>x.id===vid);
     save();render(true);toast('Visita eliminada.')})}
 function visitasHTML(c){
   const vs=visitasOrd(c);
-  return vs.length?vs.map(v=>{const wk=v.sem?semOf(v.sem):null;return `<div class="vis"><div class="vh"><b>${fd(v.f)}${wk?` <span class="pill n" style="cursor:pointer" onclick="go('semana/${wk.id}')">🚐 Coche expositor · ${esc(wk.prov||'')}</span>`:''}${esTel(v)?' <span class="pill u">Telefónica '+TELI+'</span>':''}</b><span class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${visBtns(c,v)}</span></div><dl style="margin:0">
+  return vs.length?vs.map(v=>{const wk=v.sem?semOf(v.sem):null;return `<div class="vis"><div class="vh"><b>${uTag(uOf(v))} ${fd(v.f)}${wk?` <span class="pill n" style="cursor:pointer" onclick="go('semana/${wk.id}')">🚐 Coche expositor · ${esc(wk.prov||'')}</span>`:''}${esTel(v)?' <span class="pill u">Telefónica '+TELI+'</span>':''}</b><span class="acts" style="display:flex;gap:6px;flex-wrap:wrap">${uOf(v)===ME&&!isRO()?visBtns(c,v):`<button class="b2 sm" onclick="verVisita('${c.id}','${v.id}')">Ver visita</button>`}</span></div><dl style="margin:0">
     <dt>Tipo de visita</dt><dd>${tipoTxt(v)}</dd>
     ${v.repId?`<dt>Representante</dt><dd>${esc(repNom(v.repId))}</dd>`:''}${v.persona?`<dt>Persona con la que hablé</dt><dd>${esc(v.persona)}</dd>`:''}
     ${v.hablamos?`<dt>Qué hablamos</dt><dd>${esc(v.hablamos)}</dd>`:''}${v.pidio?`<dt>Qué nos pidió</dt><dd>${esc(v.pidio)}</dd>`:''}${v.productos?`<dt>Productos / exposiciones comentadas</dt><dd>${esc(v.productos)}</dd>`:''}
@@ -1897,15 +1979,16 @@ function setPR(v){PR=v;PP='';render(true)}function setPP(v){PP=v;render(true)}
 function vPlan(){
   PW=PW||mondayOf(hoy());const days=[...Array(5)].map((_,i)=>addDays(PW,i)),t=hoy(),dom=addDays(PW,6),fde=[addDays(PW,5),dom],fst=festOf(PW);
   const okc=c=>c&&(!PR||c.repId===PR)&&(!PP||(c.provincia||'Sin provincia')===PP);
-  const pls=D.plan.filter(x=>okc(cli(x.cliId)));
+  const pls=D.plan.filter(x=>okc(cli(x.cliId))&&uOf(x)===VU);
   const cand=D.clientes.filter(c=>!PR||c.repId===PR);const provs=[...new Set(cand.map(c=>c.provincia||'Sin provincia'))].sort();
   const col=f=>pls.filter(x=>x.f===f).sort((a,b)=>(a.h||'99').localeCompare(b.h||'99')).map(x=>{const c=cli(x.cliId);
     return `<div class="pv ${x.hecha?'ok':''}"><b onclick="go('cli/${c.id}')" style="cursor:pointer">${x.hecha?'✔ ':''}${esc(c.nombre)}</b><small>${x.h?esc(x.h)+' · ':''}${esc(c.poblacion)}<br>${esc(repNom(c.repId))}</small>${x.n?`<div>${esc(x.n)}</div>`:''}
     <div class="bt">${x.hecha?'':`<button onclick="regPlan('${x.id}')">Registrar visita</button>`}<button onclick="planForm('${x.id}')">Editar</button><button onclick="delPlan('${x.id}')">Quitar</button></div></div>`}).join('');
   const inW=pls.filter(x=>x.f>=days[0]&&x.f<=dom),plannedIds=new Set(inW.map(x=>x.cliId));
   const sug=cand.filter(c=>okc(c)&&!plannedIds.has(c.id)).map(c=>{const v=lastVisita(c);return {c:c,d:v?diasEntre(v.f,t):9999}}).filter(x=>x.d>=90).sort((a,b)=>b.d-a.d).slice(0,8);
-  return `<div class="bar2"><div class="seg"><button class="on">Visitas planificadas</button><button onclick="go('coche')">🚐 Coche expositor</button></div></div><div class="hb"><div><h1>Planificación semanal</h1><p class="sub" style="margin-bottom:0">Semana del lunes ${fd(days[0])} al viernes ${fd(days[4])}</p></div>
+  return `<div class="bar2"><div class="seg"><button class="on">Visitas planificadas</button><button onclick="go('coche')">🚐 Coche expositor</button></div></div><div class="hb"><div><h1>Planificación de ${esc(uNom(VU))}</h1><p class="sub" style="margin-bottom:0">Semana del lunes ${fd(days[0])} al viernes ${fd(days[4])}</p></div>
    <div class="acts"><button class="b2" onclick="planSem(-1)">‹ Anterior</button><button class="b2" onclick="planHoy()">Esta semana</button><button class="b2" onclick="planSem(1)">Siguiente ›</button><button class="b2" onclick="plMail()">📄 PDF semana (A4 horizontal)</button><button class="b1" onclick="planForm()">+ Planificar visita</button></div></div>
+  ${uSel('Planificación de:')}
   <div class="bar2"><label>Representante <select class="sel" onchange="setPR(this.value)"><option value="">Todos</option>${D.reps.map(r=>`<option value="${r.id}" ${r.id===PR?'selected':''}>${esc(r.nombre)}</option>`).join('')}</select></label>
    <label>Provincia <select class="sel" onchange="setPP(this.value)"><option value="">Todas</option>${provs.map(q=>`<option ${q===PP?'selected':''}>${esc(q)}</option>`).join('')}</select></label>
    <span class="mut">${inW.length} visitas planificadas · ${inW.filter(x=>x.hecha).length} hechas</span></div>
@@ -1947,7 +2030,7 @@ const MESN=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','S
 let CY=YEAR,CH={y:'',rep:'',prov:''},PK={sem:'',f:''};
 function isoW(f){const d=parseD(f),t=new Date(d.getTime());t.setDate(d.getDate()+3-((d.getDay()+6)%7));const y=t.getFullYear(),j=new Date(y,0,4);j.setDate(j.getDate()+3-((j.getDay()+6)%7));return {y:y,w:1+Math.round((t-j)/(7*864e5))}}
 function weeksOfYear(y){let m=mondayOf(y+'-01-04');const o=[];while(isoW(m).y===y){o.push(m);m=addDays(m,7)}return o}
-const semsIn=(ini,fin,ex)=>D.semanas.filter(x=>x.id!==ex&&x.ini<=fin&&x.fin>=ini);
+const semsIn=(ini,fin,ex)=>D.semanas.filter(x=>x.id!==ex&&uOf(x)===VU&&x.ini<=fin&&x.fin>=ini);
 /* Semanas festivas: se guardan por el lunes de la semana (D.festivos=[{w:'aaaa-mm-dd',obs:''}]). Solo son una marca visual: no borran visitas ni planificaciones. */
 const festOf=mon=>(D.festivos||[]).find(x=>x.w===mon);
 let FS=false;
@@ -1967,7 +2050,7 @@ function semStats(x){const vis=[];D.clientes.forEach(c=>c.visitas.forEach(v=>{if
   return {vis:vis,n:vis.length,clientes:new Set(vis.map(o=>o.c.id)).size,ped:ped,
     expoN:vis.flatMap(o=>splitL(o.v.expoNueva)),expoP:vis.flatMap(o=>splitL(o.v.expoPend)),
     comp:vis.filter(o=>o.v.compromisos).length,compPend:vis.reduce((t,o)=>t+o.c.pend.filter(p=>p.v===o.v.id&&!p.h).length,0),acc:vis.filter(o=>o.v.prox&&!o.v.proxH).length}}
-function cocheTabs(a){return `<div class="bar2"><div class="seg"><button class="${a==='cal'?'on':''}" onclick="go('coche')">Calendario</button><button class="${a==='hist'?'on':''}" onclick="go('cochehist')">Historial</button></div></div>`}
+function cocheTabs(a){return `<div class="bar2"><div class="seg"><button class="${a==='cal'?'on':''}" onclick="go('coche')">Calendario</button><button class="${a==='hist'?'on':''}" onclick="go('cochehist')">Historial</button></div></div>`+uSel('Coche expositor de:')}
 function setCY(y){CY=y;render(true)}
 function vCoche(){
   const y=CY,t=hoy(),byM=[...Array(12)].map(()=>[]);
@@ -2053,7 +2136,7 @@ function vSemana(id){
   <div class="wk5">${days.map(dayHTML).join('')}</div>
   <p class="hint">Pulsa un cliente para abrir su ficha en «Historial de visitas»: allí puedes ver, editar o eliminar la visita y cambiar su resultado. Cada visita es un único registro: lo que cambies en la ficha se ve al momento aquí. Verde = pedido conseguido · naranja = previsto · gris = ninguno. ${TELI} = visita telefónica. Los totales se calculan solos con las visitas registradas.</p>`}
 function vCocheHist(){
-  const f=D.semanas.filter(x=>(!CH.y||x.ini.slice(0,4)===CH.y)&&(!CH.rep||x.repId===CH.rep)&&(!CH.prov||norm(x.prov)===norm(CH.prov))).sort((a,b)=>b.ini.localeCompare(a.ini));
+  const f=D.semanas.filter(x=>uOf(x)===VU&&(!CH.y||x.ini.slice(0,4)===CH.y)&&(!CH.rep||x.repId===CH.rep)&&(!CH.prov||norm(x.prov)===norm(CH.prov))).sort((a,b)=>b.ini.localeCompare(a.ini));
   const yrs=[...new Set(D.semanas.map(x=>x.ini.slice(0,4)))].sort().reverse(),provs=[...new Set(D.semanas.map(x=>x.prov).filter(Boolean))].sort();
   const rows=f.map(x=>{const S=semStats(x),names=[...new Set(S.vis.map(o=>o.c.nombre))];return `<tr onclick="go('semana/${x.id}')"><td><b>${fd(x.ini)}</b> – ${fd(x.fin)}</td><td>${esc(x.prov||'—')}</td><td>${esc(repNom(x.repId))}</td><td><span class="pill ${x.estado==='finalizada'?'u':x.estado==='curso'?'n':'m'}">${ESTADOS[x.estado]}</span></td><td class="r">${S.n}</td><td class="r">${x.expoV==null?'<span class="mut">—</span>':eur(x.expoV)}</td><td class="r">${x.expoU==null?'<span class="mut">—</span>':x.expoU}</td><td>${esc(names.slice(0,6).join(', '))}${names.length>6?' … (+'+(names.length-6)+')':''}</td></tr>`}).join('');
   const g={};f.forEach(x=>{const k=x.prov||'Sin provincia',S=semStats(x);const o=g[k]=g[k]||{n:0,v:0,u:''};o.n++;o.v+=S.n;if(x.ini>o.u)o.u=x.ini});
