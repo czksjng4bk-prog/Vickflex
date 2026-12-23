@@ -1353,14 +1353,16 @@ function merge3(b,l,r){
   return jc(l)}
 /* ---- Sincronización (app real): se mantiene el guardado actual en Supabase, pero cuando otro dispositivo
    ha guardado antes, en vez de descartar los cambios de esta tablet se FUSIONAN con los de la nube y se vuelve a subir. ---- */
-let MU_BASE=null;   /* última versión sincronizada (en memoria) */
-nubeCargar=function(row,aviso){D=migrate(row.data||emptyData());MU_BASE=jc(row.data||null);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:false});nubeEst('ok');render(true)};
+let MU_BASE=null;try{MU_BASE=JSON.parse(localStorage.getItem(KEY+'_base')||'null')}catch(e){}
+function muSB(x){MU_BASE=x==null?null:jc(x);muBaseW()}
+function muBaseW(){try{localStorage.setItem(KEY+'_base',JSON.stringify(MU_BASE))}catch(e){}}   /* última versión sincronizada (en memoria) */
+nubeCargar=function(row,aviso){D=migrate(row.data||emptyData());muSB(row.data||null);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:false});nubeEst('ok');render(true)};
 nubeConflicto=async function(){const row=await nubeBajar();if(!row){syncSet({ver:0});NUBE.again=true;return}
-  const n0=NUBE.n;D=migrate(merge3(MU_BASE||{},jc(D),row.data));MU_BASE=jc(row.data);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:true});NUBE.again=true;
+  const n0=NUBE.n;D=migrate(merge3(MU_BASE||{},jc(D),row.data));muSB(row.data);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:true});NUBE.again=true;
   const a=document.activeElement;if(!(a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render(true)};
-{const _sb=sbReq;sbReq=async function(u,o){const r=await _sb(u,o);try{if(o&&(o.m==='PATCH'||o.m==='POST')&&r.ok&&Array.isArray(r.j)&&r.j.length&&r.j[0].data)MU_BASE=jc(r.j[0].data)}catch(e){}return r}}
+{const _sb=sbReq;sbReq=async function(u,o){const r=await _sb(u,o);try{if(o&&(o.m==='PATCH'||o.m==='POST')&&r.ok&&Array.isArray(r.j)&&r.j.length&&r.j[0].data)muSB(r.j[0].data)}catch(e){}return r}}
 {const _ni=nubeInicio;nubeInicio=async function(){try{const s=syncGet(),mio=s.uid===SB.uid;
-    if(mio&&s.pend){const row=await nubeBajar();if(row&&row.version!==s.ver){D=migrate(merge3(MU_BASE||{},jc(D),row.data));MU_BASE=jc(row.data);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:true});render(true);return nubeSubir()}}
+    if(mio&&s.pend){const row=await nubeBajar();if(row&&row.version!==s.ver){D=migrate(merge3(MU_BASE||{},jc(D),row.data));muSB(row.data);cacheW();syncSet({uid:SB.uid,ver:row.version,pend:true});render(true);return nubeSubir()}}
   }catch(e){}return _ni()}}
 /* ---- permisos en pantalla: solo quedan los botones de consultar, navegar, filtrar y sacar PDF ---- */
 const RO_FN=new Set(['go','goCL','clSet','afSet','setRCY','filtrarCli','bmDesdePanel','render','planSem','planHoy','setPR','setPP','setVU','abrirVisitas','verVisita','closeModal','infMail','expMail','semMail','actMail','plMail','rkMail','infShare','infMailto','infDown','infCopy','infPrint','infSet','semPrep','expPrep','actPrep','plPrep','rkPrep','modPrep','infPrep','rkRango','semPreview','infSubj','stopPropagation','setCY','setFY','bmSet','bmFil','bmPaint','bmPDF','modMail','String','Number','parseInt','scrollIntoView','getElementById','querySelector','preventDefault','cocheVer','expSel','expTodos','abrirRes','buscar','chOpt','chSet','setCH','toggleSem','muVerTodo','trim','esc','stringify','keepScroll','mondayOf','hoy','addDays','setQY','setQC','setVC','setSort']);
@@ -1385,7 +1387,58 @@ function vVisitasU(){const L=[];D.clientes.forEach(c=>(c.visitas||[]).forEach(v=
   <div class="card">${L.length?`<table class="tb"><thead><tr><th>Fecha</th><th>Cliente</th><th>Tipo</th><th>Resultado</th><th>Resumen</th></tr></thead><tbody>${L.slice(0,300).map(o=>`<tr onclick="abrirVisitas('${o.c.id}')"><td><b>${fd(o.v.f)}</b>${o.v.sem&&semOf(o.v.sem)?'<small>🚐 coche expositor</small>':''}</td><td><b>${esc(o.c.nombre)}</b><small>${esc(o.c.poblacion||'')}</small></td><td>${o.v.tipo==='telefonica'?'Telefónica':'Presencial'}</td><td>${resChip(o.v)}</td><td><small>${esc(String(o.v.hablamos||o.v.obs||o.v.prox||'').slice(0,120))}</small></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Todavía no hay visitas de '+esc(uNom(VU))+'.</p>'}
   <p class="hint">Las visitas se registran desde la ficha de cada cliente o desde la semana del coche expositor, y quedan a nombre de quien las registra. Pulsa una para abrir el historial del cliente.</p></div>`}
 /* identificación en el menú (hasta crear las cuentas de Iván y Sergio, esta app es la de Abelardo) */
-{const n=document.querySelector('nav #nube');if(n){const b=document.createElement('div');b.className='ubadge';b.innerHTML='👤 <b>'+esc(uNom(ME))+'</b><br><small>'+(isRO()?'Solo consulta':'Edición')+'</small>';n.parentNode.insertBefore(b,n);b.style.marginTop='auto';n.style.marginTop='4px'}}
+{const n=document.querySelector('nav #nube');if(n){const b=document.createElement('div');b.className='ubadge';b.id='ubadge';b.innerHTML='👤 <b>'+esc(uNom(ME))+'</b><br><small>'+(isRO()?'Solo consulta':'Edición')+'</small>';n.parentNode.insertBefore(b,n);b.style.marginTop='auto';n.style.marginTop='4px'}}
+
+/* guardar: asignar el comercial que lo crea y bloquear a quien solo consulta */
+{const _s=save;save=function(){if(isRO()){toast('Solo consulta: no se puede modificar ningún dato.',1);try{D=migrate(JSON.parse(localStorage.getItem(KEY))||emptyData())}catch(e){}render(true);return false}muStamp();return _s.apply(this,arguments)}}
+
+/* ================= Caja compartida (Abelardo, Iván y Sergio) =================
+   Si en Supabase existe la caja compartida, cada cuenta entra con su nombre y permiso.
+   Si todavía no existe, la app sigue funcionando exactamente como hasta ahora (caja de Abelardo). */
+const SB_TC='vickflex_compartido',SB_TM='vickflex_miembros';
+let MU_MODO='propio',MU_CONF=0;
+const sbRaw=sbReq;
+sbReq=function(path,o){if(MU_MODO==='compartido'&&path.indexOf(sbFila)===0)path='/rest/v1/'+SB_TC+path.slice(sbFila.length).replace('user_id=eq.'+SB.uid,'id=eq.vickflex');return sbRaw(path,o)};
+function muBadge(){const b=$('#ubadge');if(b)b.innerHTML='👤 <b>'+esc(uNom(ME))+'</b><br><small>'+(isRO()?'Solo consulta':'Edición')+'</small>'}
+function muSetMe(me,rol){if(!MU_USERS[me])return;ME=me;MU_USERS[me].rol=rol==='editor'?'editor':'lector';VU=MU_EDIT.includes(me)?me:'abelardo';muBadge()}
+const muNoTabla=r=>r.st===404||/PGRST205|42P01|does not exist|schema cache/i.test(JSON.stringify(r.j||''));
+async function muDetect(){
+  if(!await sbToken())throw new Error('auth');
+  const r=await sbRaw('/rest/v1/'+SB_TM+'?select=nombre,rol&user_id=eq.'+SB.uid);
+  if(muNoTabla(r)){MU_MODO='propio';muSetMe('abelardo','editor');syncSet({modo:'propio',me:'abelardo',rol:'editor'});return 'propio'}
+  if(!r.ok)throw new Error('http '+r.st);
+  const m=r.j&&r.j[0];if(!m||!MU_USERS[m.nombre])return 'sin';
+  MU_MODO='compartido';muSetMe(m.nombre,m.rol);syncSet({me:m.nombre,rol:m.rol});return 'compartido'}
+/* primera vez que este iPad entra en la caja compartida */
+async function muTransicion(){
+  const s=syncGet(),mismo=s.uid===SB.uid;
+  const rs=await sbRaw('/rest/v1/'+SB_TC+'?select=data,version,origen_version&id=eq.vickflex');
+  const sh=rs.ok&&rs.j&&rs.j[0];if(!sh)throw new Error('compartido');
+  let data=sh.data,ver=sh.version,own=null;
+  if(ME==='abelardo'){const r=await sbRaw(sbFila+'?select=data,version&user_id=eq.'+SB.uid);own=r.ok&&r.j&&r.j[0]||null}
+  /* si en la caja de Abelardo se guardó algo después de hacer la copia y nadie ha tocado aún la compartida, se lleva también */
+  if(own&&own.version>sh.origen_version&&sh.version===sh.origen_version){
+    const r=await sbRaw('/rest/v1/'+SB_TC+'?id=eq.vickflex&version=eq.'+ver,{m:'PATCH',b:{data:own.data,version:ver+1,updated_at:new Date().toISOString()},h:{Prefer:'return=representation'}});
+    if(r.ok&&Array.isArray(r.j)&&r.j.length){data=own.data;ver=r.j[0].version}}
+  if(mismo&&s.pend&&own){D=migrate(merge3(own.data,jc(D),data));muSB(data);cacheW();syncSet({uid:SB.uid,modo:'compartido',ver:ver,pend:true})}
+  else{if(mismo&&hayDatos(D))snap('Datos de este iPad antes de pasar a la caja compartida');D=migrate(jc(data));muSB(data);cacheW();syncSet({uid:SB.uid,modo:'compartido',ver:ver,pend:false})}
+  render(true)}
+{const _ni=nubeInicio;nubeInicio=async function(){
+  try{const k=await muDetect();
+    if(k==='sin'){lockShow();setTimeout(()=>{const e=$('#lk_err');if(e)e.textContent='Esta cuenta no tiene permiso para usar la app de VickFlex. Pide acceso a Abelardo.'},400);return}
+    if(k==='compartido'&&syncGet().modo!=='compartido')await muTransicion();
+  }catch(e){console.warn('mu',e);const s=syncGet();
+    if(s.uid===SB.uid&&s.modo){MU_MODO=s.modo==='compartido'?'compartido':'propio';if(s.me)muSetMe(s.me,s.rol)}
+    else{nubeEst(navigator.onLine===false?'offline':'error');clearTimeout(NUBE.t);NUBE.t=setTimeout(nubeInicio,30000);return}}
+  return _ni()}}
+/* entrar sin conexión: se usa el último nombre y permiso conocidos en este iPad */
+{const _aa=accAbrir;accAbrir=function(){const s=syncGet();if(SB.uid&&s.uid===SB.uid&&s.me){MU_MODO=s.modo==='compartido'?'compartido':'propio';muSetMe(s.me,s.rol)}return _aa.apply(this,arguments)}}
+/* protección: si la nube rechaza muchas veces seguidas, se para y se avisa (los datos siguen en este iPad) */
+{const _nc=nubeConflicto;nubeConflicto=async function(){if(++MU_CONF>8){MU_CONF=0;throw new Error('conflictos')}return _nc.apply(this,arguments)}}
+{const _sb=sbReq;sbReq=async function(p,o){const r=await _sb(p,o);if(o&&o.m==='PATCH'&&r.ok&&Array.isArray(r.j)&&r.j.length)MU_CONF=0;return r}}
+/* con varias tablets: cada 45 s se miran los cambios de los compañeros (si no estás escribiendo) */
+setInterval(()=>{if(LOCKED||MU_MODO!=='compartido'||document.visibilityState!=='visible')return;
+  const a=document.activeElement,m=$('#modal');if(m&&m.innerHTML.trim())return;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;nubeRefrescar()},45000);
 
 /* ---------- Pantallas ---------- */
 function banner(){const s=syncGet();
